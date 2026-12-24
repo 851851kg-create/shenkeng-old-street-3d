@@ -27,14 +27,107 @@ hill(-145,5,95,48,150);hill(140,-75,85,58,120);hill(115,125,95,42,85);hill(-80,-
 const riverMesh=new THREE.Mesh(new THREE.PlaneGeometry(330,35),river);riverMesh.rotation.x=-Math.PI/2;riverMesh.position.set(0,-.35,83);scene.add(riverMesh);
 function road(x,z,w,d,rot=0){let m=new THREE.Mesh(new THREE.BoxGeometry(w,.25,d),roadmat);m.position.set(x,.02,z);m.rotation.y=rot;m.receiveShadow=true;scene.add(m)}
 road(0,0,245,18);road(-18,24,135,9,.08);road(70,-18,10,90,.02);road(-90,-22,10,80,-.08);road(0,83,300,3);
-function building(x,z,w,d,h,name,kind='shop',detail=true){const g=new THREE.Group();g.position.set(x,0,z);const wall=kind==='temple'?brick:(kind==='historic'?brick:plaster);let body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),wall);body.position.y=h/2;body.castShadow=true;body.receiveShadow=true;g.add(body);
-let r=new THREE.Mesh(new THREE.ConeGeometry(Math.max(w,d)*.72,Math.max(3,h*.25),4),roof);r.position.y=h+Math.max(2,h*.12);r.rotation.y=Math.PI/4;r.scale.z=d/w;r.castShadow=true;g.add(r);
-if(detail){const aw=Math.max(1,w*.11);for(let xx=-w*.32;xx<=w*.32;xx+=w*.32){let win=new THREE.Mesh(new THREE.BoxGeometry(aw,h*.22,.18),dark);win.position.set(xx,h*.62,d/2+.11);g.add(win);let door=new THREE.Mesh(new THREE.BoxGeometry(aw*1.15,h*.42,.2),wood);door.position.set(xx,h*.22,d/2+.13);g.add(door)}
-if(kind==='shop'){let sign=new THREE.Mesh(new THREE.BoxGeometry(w*.82,1.25,.35),wood);sign.position.set(0,h*.72,d/2+.35);g.add(sign);}}
-g.userData={name,kind};scene.add(g);pickables.push(g);return g}
+function building(x,z,w,d,h,name,kind='shop',detail=true){
+ const g=new THREE.Group();g.position.set(x,0,z);
+ const front=d/2;
+ const wall=kind==='temple'?brick:(kind==='historic'?brick:plaster);
+ const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),wall);body.position.y=h/2;body.castShadow=true;body.receiveShadow=true;g.add(body);
+ // Traditional two-storey street-house facade with a continuous arcade.
+ const trim=mat(0xdbc9a8),shadow=mat(0x332b24),tile=mat(0x8b4938),windowMat=mat(0x34433e),columnMat=mat(kind==='historic'?0xd7c7a7:0xcbb99b);
+ const band=new THREE.Mesh(new THREE.BoxGeometry(w+.25,.42,.35),trim);band.position.set(0,h*.52,front+.12);g.add(band);
+ const cornice=new THREE.Mesh(new THREE.BoxGeometry(w+.7,.5,.55),trim);cornice.position.set(0,h+.15,front+.18);g.add(cornice);
+ // Gabled roof, not the previous pyramid roof.
+ const rg=new THREE.BufferGeometry();
+ const v=[-w/2,h,-d/2,w/2,h,-d/2,0,h+Math.max(3,h*.22),-d/2,-w/2,h,d/2,w/2,h,d/2,0,h+Math.max(3,h*.22),d/2];
+ rg.setAttribute('position',new THREE.Float32BufferAttribute(v,3));
+ rg.setIndex([0,1,2,3,5,4,0,3,4,0,4,1,1,4,5,1,5,2,0,2,5,0,5,3]);rg.computeVertexNormals();
+ const roofMesh=new THREE.Mesh(rg,new THREE.MeshStandardMaterial({color:kind==='historic'?0x754237:0x874b3b,side:THREE.DoubleSide,roughness:.92}));roofMesh.castShadow=true;g.add(roofMesh);
+ // Roof ridge and repeated tile courses.
+ const ridge=new THREE.Mesh(new THREE.BoxGeometry(.65,.55,d+.8),tile);ridge.position.set(0,h+Math.max(3,h*.22),0);g.add(ridge);
+ if(detail){
+  for(let row=1;row<=5;row++){
+   const zt=-d/2+row*d/6;
+   for(let side of [-1,1]){
+    const len=w*.52, y=h+Math.max(3,h*.22)*(1-Math.abs(zt)/(d/2+1))+.12;
+    const course=new THREE.Mesh(new THREE.BoxGeometry(len,.12,.22),mat(0x9b5946));
+    course.position.set(side*w*.25,y,zt);course.rotation.z=side*.28;g.add(course);
+   }
+  }
+  // Recessed shopfront and timber doors.
+  const recess=new THREE.Mesh(new THREE.BoxGeometry(w*.72,h*.38,.16),shadow);recess.position.set(0,h*.2,front+.2);g.add(recess);
+  for(let i=0;i<3;i++){
+   const xx=(i-1)*w*.23;
+   const door=new THREE.Mesh(new THREE.BoxGeometry(w*.19,h*.34,.22),wood);door.position.set(xx,h*.19,front+.32);g.add(door);
+   const pane=new THREE.Mesh(new THREE.BoxGeometry(w*.17,h*.19,.08),windowMat);pane.position.set(xx,h*.68,front+.18);g.add(pane);
+   const sill=new THREE.Mesh(new THREE.BoxGeometry(w*.21,.18,.35),trim);sill.position.set(xx,h*.56,front+.24);g.add(sill);
+  }
+  // Arcade pillars and covered walkway.
+  const count=Math.max(3,Math.round(w/4));
+  for(let i=0;i<=count;i++){
+   const xx=-w*.46+i*(w*.92/count);
+   const col=new THREE.Mesh(new THREE.BoxGeometry(.48,h*.48,.55),columnMat);col.position.set(xx,h*.24,front+.75);col.castShadow=true;g.add(col);
+   const cap=new THREE.Mesh(new THREE.BoxGeometry(.72,.22,.72),trim);cap.position.set(xx,h*.49,front+.75);g.add(cap);
+  }
+  const awning=new THREE.Mesh(new THREE.BoxGeometry(w+.25,.28,1.5),roof);awning.position.set(0,h*.51,front+.72);g.add(awning);
+  // Upper floor windows and shallow balcony rail.
+  for(let i=0;i<3;i++){
+   const xx=(i-1)*w*.28;
+   const frame=new THREE.Mesh(new THREE.BoxGeometry(w*.2,h*.2,.25),trim);frame.position.set(xx,h*.76,front+.17);g.add(frame);
+   const glass=new THREE.Mesh(new THREE.BoxGeometry(w*.16,h*.16,.12),windowMat);glass.position.set(xx,h*.76,front+.31);g.add(glass);
+  }
+  const rail=new THREE.Mesh(new THREE.BoxGeometry(w*.9,.12,.18),dark);rail.position.set(0,h*.59,front+.48);g.add(rail);
+  for(let i=0;i<9;i++){const bal=new THREE.Mesh(new THREE.BoxGeometry(.09,.62,.09),dark);bal.position.set(-w*.43+i*w*.86/8,h*.62,front+.48);g.add(bal)}
+  // Shop sign with legible Traditional Chinese label.
+  if(kind==='shop'){
+   const cv=document.createElement('canvas');cv.width=512;cv.height=128;const cx=cv.getContext('2d');
+   cx.fillStyle='#473328';cx.fillRect(0,0,512,128);cx.strokeStyle='#d7bd8d';cx.lineWidth=8;cx.strokeRect(8,8,496,112);
+   cx.fillStyle='#f3dfb6';cx.font='bold 58px sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(name.includes('街屋')?'深坑老店':name.slice(0,8),256,66);
+   const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;
+   const sign=new THREE.Mesh(new THREE.PlaneGeometry(w*.78,1.35),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}));
+   sign.position.set(0,h*.48,front+1.02);g.add(sign);
+  }
+  // Red lanterns beneath the arcade.
+  for(let i=0;i<2;i++){
+   const lx=(i===0?-1:1)*w*.31;
+   const cord=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.42,6),dark);cord.position.set(lx,h*.67,front+.93);g.add(cord);
+   const lantern=new THREE.Mesh(new THREE.SphereGeometry(.34,12,10),mat(0xb52f22));lantern.scale.set(.78,1.15,.78);lantern.position.set(lx,h*.61,front+.93);g.add(lantern);
+   const cap=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.1,10),mat(0xd2a24e));cap.position.set(lx,h*.61+.37,front+.93);g.add(cap);
+  }
+ }
+ if(kind==='historic'){
+  // Decorative historic facade: pilasters, floral tile panels and a Baroque-style parapet.
+  for(let xx of [-w*.38,-w*.13,w*.13,w*.38]){
+   const pilaster=new THREE.Mesh(new THREE.BoxGeometry(.65,h*.9,.45),trim);pilaster.position.set(xx,h*.5,front+.28);g.add(pilaster);
+   const capital=new THREE.Mesh(new THREE.BoxGeometry(1.0,.35,.62),mat(0xe2d2b4));capital.position.set(xx,h*.91,front+.3);g.add(capital);
+  }
+  for(let i=0;i<5;i++){const tilePanel=new THREE.Mesh(new THREE.BoxGeometry(.58,.58,.12),mat([0x397b79,0xd2a34d,0x9c5143,0x456d91,0xd8c49a][i]));tilePanel.position.set((i-2)*w*.17,h*.56,front+.53);g.add(tilePanel)}
+  const parapet=new THREE.Mesh(new THREE.BoxGeometry(w*.92,1.25,.45),trim);parapet.position.set(0,h+1.0,front+.12);g.add(parapet);
+  const pediment=new THREE.Mesh(new THREE.ConeGeometry(w*.28,2.2,3),mat(0xd4c3a5));pediment.rotation.z=Math.PI;pediment.position.set(0,h+2.6,front+.22);g.add(pediment);
+ }
+ if(kind==='temple'){
+  const roof2=new THREE.Mesh(new THREE.ConeGeometry(w*.72,3.2,4),mat(0x9b3326));roof2.position.set(0,h+3.4,0);roof2.rotation.y=Math.PI/4;g.add(roof2);
+  for(let i=-1;i<=1;i++){const door=new THREE.Mesh(new THREE.BoxGeometry(w*.18,h*.48,.25),wood);door.position.set(i*w*.24,h*.24,front+.22);g.add(door)}
+ }
+ g.userData={name,kind};scene.add(g);pickables.push(g);return g
+}
 const pickables=[];const names=['老街街屋','傳統紅磚街屋','商店騎樓','深坑廳舍舊址','德興居（歷史建築示意）','集順廟（廟宇示意）','深坑福德宮（位置示意）'];
 for(let i=0;i<13;i++){let x=-105+i*17;building(x,-2,13,13,10+(i%3)*2,names[i%3],'shop',true);building(x,16,12,10,8+(i%4)*2,'街區民宅','home',true)}
 building(-65,-34,20,18,13,'深坑廳舍舊址','historic');building(5,-38,23,20,15,'德興居（歷史建築示意）','historic');building(74,26,24,22,17,'集順廟（廟宇示意）','temple');building(108,-36,18,17,12,'深坑福德宮（位置示意）','temple');
+// Street-level heritage details: stone paving, planters, benches and hanging shop signs.
+const paving=mat(0x9b9584),greenPot=mat(0x586b4d),potMat=mat(0x9a7657);
+for(let x=-118;x<=118;x+=6){
+ const slab=new THREE.Mesh(new THREE.BoxGeometry(5.7,.08,1.15),paving);slab.position.set(x,.18,11.5);scene.add(slab);
+}
+function planter(x,z){
+ const pot=new THREE.Mesh(new THREE.CylinderGeometry(.48,.62,.8,10),potMat);pot.position.set(x,.55,z);scene.add(pot);
+ const foliage=new THREE.Mesh(new THREE.IcosahedronGeometry(.95,1),greenPot);foliage.position.set(x,1.45,z);foliage.scale.set(1,1.2,1);foliage.castShadow=true;scene.add(foliage);
+}
+for(let x=-112;x<=112;x+=16){planter(x,11.5);planter(x+7,-13.5)}
+function bench(x,z){
+ const seat=new THREE.Mesh(new THREE.BoxGeometry(3.8,.25,1.0),wood);seat.position.set(x,.9,z);scene.add(seat);
+ for(let dx of [-1.4,1.4]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.22,.9,.75),dark);leg.position.set(x+dx,.45,z);scene.add(leg)}
+}
+bench(-42,31);bench(48,31);
 function bridge(x,z,len){let deck=new THREE.Mesh(new THREE.BoxGeometry(len,1.3,9),stone);deck.position.set(x,2,z);deck.castShadow=true;scene.add(deck);for(let i=-len/2;i<=len/2;i+=len/10){let p=new THREE.Mesh(new THREE.BoxGeometry(.6,2.5,.6),stone);p.position.set(x+i,3.5,z-4);scene.add(p);let q=p.clone();q.position.z=z+4;scene.add(q)}}
 bridge(0,83,55);bridge(105,83,35);
 function tree(x,z,s=1){let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.45*s,.7*s,5*s,8),wood);trunk.position.set(x,2.5*s,z);trunk.castShadow=true;scene.add(trunk);let crown=new THREE.Mesh(new THREE.IcosahedronGeometry(3.4*s,1),mat(0x526b49));crown.position.set(x,6*s,z);crown.castShadow=true;scene.add(crown)}
