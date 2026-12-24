@@ -16,24 +16,28 @@
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 const host=document.querySelector('#scene'),scene=new THREE.Scene();scene.background=new THREE.Color(0x9da99a);scene.fog=new THREE.Fog(0x9da99a,180,430);
-const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,1000);camera.position.set(115,105,145);
+const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,1000);camera.position.set(112,88,128);
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;host.appendChild(renderer.domElement);
 const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,8,0);controls.enableDamping=true;controls.maxPolarAngle=Math.PI*.48;controls.minDistance=35;controls.maxDistance=280;
 scene.add(new THREE.HemisphereLight(0xe7e4d4,0x58614c,2));const sun=new THREE.DirectionalLight(0xffe3b5,2.1);sun.position.set(-80,130,65);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
 const mat=(c,r=.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r});const grass=mat(0x69785d),hillmat=mat(0x53694e),roadmat=mat(0x77776b),river=mat(0x527f83,.3),brick=mat(0x9b6248),plaster=mat(0xc8b89a),roof=mat(0x75483a),dark=mat(0x493d32),wood=mat(0x694b35),stone=mat(0x8d8b7e);
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(360,300),grass);ground.rotation.x=-Math.PI/2;ground.position.y=-1;ground.receiveShadow=true;scene.add(ground);
-function hill(x,z,sx,sy,sz){let m=new THREE.Mesh(new THREE.SphereGeometry(1,28,18),hillmat);m.position.set(x,sy*.35,z);m.scale.set(sx,sy,sz);m.receiveShadow=true;m.castShadow=true;scene.add(m)}
-hill(-145,5,95,48,150);hill(140,-75,85,58,120);hill(115,125,95,42,85);hill(-80,-140,110,50,70);
-const riverMesh=new THREE.Mesh(new THREE.PlaneGeometry(330,35),river);riverMesh.rotation.x=-Math.PI/2;riverMesh.position.set(0,-.35,83);scene.add(riverMesh);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(420,340),grass);ground.rotation.x=-Math.PI/2;ground.position.y=-1;ground.receiveShadow=true;scene.add(ground);
+function hill(x,z,sx,sy,sz){let m=new THREE.Mesh(new THREE.SphereGeometry(1,32,22),hillmat);m.position.set(x,sy*.28,z);m.scale.set(sx,sy,sz);m.receiveShadow=true;m.castShadow=true;scene.add(m)}
+// Shenkeng is a compact basin town surrounded by wooded hills; the old street sits on the north bank of the river.
+hill(-155,5,95,48,150);hill(150,-20,95,55,135);hill(125,145,110,48,90);hill(-95,-155,120,54,80);
+const riverMesh=new THREE.Mesh(new THREE.PlaneGeometry(360,48),river);riverMesh.rotation.x=-Math.PI/2;riverMesh.position.set(0,-.35,-82);scene.add(riverMesh);
+const bankN=new THREE.Mesh(new THREE.BoxGeometry(360,.9,4),stone);bankN.position.set(0,.1,-56);scene.add(bankN);
 function road(x,z,w,d,rot=0){let m=new THREE.Mesh(new THREE.BoxGeometry(w,.25,d),roadmat);m.position.set(x,.02,z);m.rotation.y=rot;m.receiveShadow=true;scene.add(m)}
-road(0,0,245,18);road(-18,24,135,9,.08);road(70,-18,10,90,.02);road(-90,-22,10,80,-.08);road(0,83,300,3);
-function building(x,z,w,d,h,name,kind='shop',detail=true){
- const g=new THREE.Group();g.position.set(x,0,z);
+// Approximately 200 m historic street axis, with narrow lanes and a continuous pedestrian arcade.
+road(0,0,218,14);road(-30,27,75,7,.04);road(66,27,55,7,-.03);road(-100,-28,7,42);road(100,-28,7,42);
+function building(x,z,w,d,h,name,kind='shop',detail=true,style=0,rotation=0){
+ const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rotation;
  const front=d/2;
- const wall=kind==='temple'?brick:(kind==='historic'?brick:plaster);
+ const wall=kind==='temple'?brick:(kind==='historic'||style===1?brick:(style===2?mat(0xb5a58c):plaster));
  const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),wall);body.position.y=h/2;body.castShadow=true;body.receiveShadow=true;g.add(body);
+ if(style===1||kind==='historic'){for(let yy=1.1;yy<h;yy+=.72){const course=new THREE.Mesh(new THREE.BoxGeometry(w-.25,.045,.035),mat(0x684638));course.position.set(0,yy,front+.025);g.add(course)}for(let xx=-w/2+1;xx<w/2;xx+=2.1){const joint=new THREE.Mesh(new THREE.BoxGeometry(.04,h-.3,.04),mat(0x755040));joint.position.set(xx,h/2,front+.03);g.add(joint)}}
  // Traditional two-storey street-house facade with a continuous arcade.
- const trim=mat(0xdbc9a8),shadow=mat(0x332b24),tile=mat(0x8b4938),windowMat=mat(0x34433e),columnMat=mat(kind==='historic'?0xd7c7a7:0xcbb99b);
+ const trim=mat(style===1?0xd4b99e:0xdbc9a8),shadow=mat(0x332b24),tile=mat(0x8b4938),windowMat=mat(0x34433e),columnMat=mat(kind==='historic'?0xd7c7a7:0xcbb99b);
  const band=new THREE.Mesh(new THREE.BoxGeometry(w+.25,.42,.35),trim);band.position.set(0,h*.52,front+.12);g.add(band);
  const cornice=new THREE.Mesh(new THREE.BoxGeometry(w+.7,.5,.55),trim);cornice.position.set(0,h+.15,front+.18);g.add(cornice);
  // Gabled roof, not the previous pyramid roof.
@@ -110,34 +114,34 @@ function building(x,z,w,d,h,name,kind='shop',detail=true){
  }
  g.userData={name,kind};scene.add(g);pickables.push(g);return g
 }
-const pickables=[];const names=['老街街屋','傳統紅磚街屋','商店騎樓','深坑廳舍舊址','德興居（歷史建築示意）','集順廟（廟宇示意）','深坑福德宮（位置示意）'];
-for(let i=0;i<13;i++){let x=-105+i*17;building(x,-2,13,13,10+(i%3)*2,names[i%3],'shop',true);building(x,16,12,10,8+(i%4)*2,'街區民宅','home',true)}
-building(-65,-34,20,18,13,'深坑廳舍舊址','historic');building(5,-38,23,20,15,'德興居（歷史建築示意）','historic');building(74,26,24,22,17,'集順廟（廟宇示意）','temple');building(108,-36,18,17,12,'深坑福德宮（位置示意）','temple');
+const pickables=[];const names=['深坑豆腐老店','傳統街屋','茶行與伴手禮','紅磚街屋','街屋商店'];
+// Two continuous rows of narrow lots; each frontage varies in height, material and shopfront rhythm.
+for(let i=0;i<16;i++){const x=-97+i*12.9;const style=[0,1,0,2,0,1,0,0,2,1,0,2,0,1,0,0][i];const h=8.2+(i%4)*.65;building(x,16,12.2,12,h,names[i%names.length],'shop',true,style,Math.PI);building(x,-16,12.2,12,8.4+((i+2)%3)*.8,'深坑老街店屋','shop',true,[1,0,2,0][i%4],0)}
+// Landmark facades are placed along the street axis as illustrative locations, not cadastral coordinates.
+building(-45,-16,24,13,14,'德興居（立面特徵示意）','historic',true,1,0);building(-14,16,18,12,11,'深坑廳舍舊址（位置示意）','historic',true,0,Math.PI);building(82,16,19,14,12,'集順廟（建築示意）','temple',true,1,Math.PI);building(104,-16,16,13,10,'深坑福德宮（建築示意）','temple',true,0,0);
 // Street-level heritage details: stone paving, planters, benches and hanging shop signs.
 const paving=mat(0x9b9584),greenPot=mat(0x586b4d),potMat=mat(0x9a7657);
-for(let x=-118;x<=118;x+=6){
- const slab=new THREE.Mesh(new THREE.BoxGeometry(5.7,.08,1.15),paving);slab.position.set(x,.18,11.5);scene.add(slab);
-}
+for(let x=-104;x<=104;x+=5){for(const z of [-8.3,8.3]){const slab=new THREE.Mesh(new THREE.BoxGeometry(4.7,.08,1.1),paving);slab.position.set(x,.18,z);scene.add(slab)}}
 function planter(x,z){
  const pot=new THREE.Mesh(new THREE.CylinderGeometry(.48,.62,.8,10),potMat);pot.position.set(x,.55,z);scene.add(pot);
  const foliage=new THREE.Mesh(new THREE.IcosahedronGeometry(.95,1),greenPot);foliage.position.set(x,1.45,z);foliage.scale.set(1,1.2,1);foliage.castShadow=true;scene.add(foliage);
 }
-for(let x=-112;x<=112;x+=16){planter(x,11.5);planter(x+7,-13.5)}
+for(let x=-104;x<=104;x+=17){planter(x,9.1);planter(x+7,-9.1)}
 function bench(x,z){
  const seat=new THREE.Mesh(new THREE.BoxGeometry(3.8,.25,1.0),wood);seat.position.set(x,.9,z);scene.add(seat);
  for(let dx of [-1.4,1.4]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.22,.9,.75),dark);leg.position.set(x+dx,.45,z);scene.add(leg)}
 }
-bench(-42,31);bench(48,31);
-function bridge(x,z,len){let deck=new THREE.Mesh(new THREE.BoxGeometry(len,1.3,9),stone);deck.position.set(x,2,z);deck.castShadow=true;scene.add(deck);for(let i=-len/2;i<=len/2;i+=len/10){let p=new THREE.Mesh(new THREE.BoxGeometry(.6,2.5,.6),stone);p.position.set(x+i,3.5,z-4);scene.add(p);let q=p.clone();q.position.z=z+4;scene.add(q)}}
-bridge(0,83,55);bridge(105,83,35);
+bench(-42,27);bench(48,27);
+function bridge(x,z,len){const deck=new THREE.Mesh(new THREE.BoxGeometry(10,1.2,len),stone);deck.position.set(x,2,z);deck.castShadow=true;scene.add(deck);for(let zz=-len/2;zz<=len/2;zz+=len/10){for(const side of [-1,1]){const p=new THREE.Mesh(new THREE.BoxGeometry(.55,1.45,.55),stone);p.position.set(x+side*4.7,3.1,z+zz);scene.add(p)}}}
+bridge(30,-82,48);bridge(112,-82,42);
 function tree(x,z,s=1){let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.45*s,.7*s,5*s,8),wood);trunk.position.set(x,2.5*s,z);trunk.castShadow=true;scene.add(trunk);let crown=new THREE.Mesh(new THREE.IcosahedronGeometry(3.4*s,1),mat(0x526b49));crown.position.set(x,6*s,z);crown.castShadow=true;scene.add(crown)}
 for(let i=0;i<42;i++){let x=-155+(i*47%300),z=-125+(i*31%190);if(Math.abs(z)<38&&Math.abs(x)<125)continue;tree(x,z,.7+(i%4)*.17)}
 // old tree near the west entrance
-tree(-132,8,2.5);
+tree(-116,8,2.5);
 let labels=[];function label(text,x,y,z){const c=document.createElement('canvas');c.width=512;c.height=96;const ctx=c.getContext('2d');ctx.fillStyle='rgba(23,35,30,.86)';ctx.roundRect(4,4,504,88,18);ctx.fill();ctx.fillStyle='#f4e7c9';ctx.font='bold 34px sans-serif';ctx.textAlign='center';ctx.fillText(text,256,61);const tex=new THREE.CanvasTexture(c);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false}));sp.position.set(x,y,z);sp.scale.set(24,4.5,1);sp.userData={name:text,kind:'地標'};scene.add(sp);labels.push(sp)}
-label('深坑老街',0,23,0);label('德興居',5,23,-38);label('集順廟',74,26,26);label('景美溪',-10,8,83);label('中正橋',0,8,83);
+label('深坑老街',0,23,0);label('德興居',5,23,-38);label('集順廟',74,26,26);label('景美溪',-10,8,-82);label('跨溪橋梁',30,8,-82);
 const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();renderer.domElement.addEventListener('click',e=>{mouse.x=e.clientX/innerWidth*2-1;mouse.y=-(e.clientY/innerHeight)*2+1;ray.setFromCamera(mouse,camera);let hits=ray.intersectObjects([...pickables,...labels],true);if(hits.length){let o=hits[0].object;while(o&&!o.userData.name)o=o.parent;if(o){document.querySelector('#place').textContent=o.userData.name;document.querySelector('#desc').textContent='此處為初期模型中的地標／街屋位置示意。後續將以歷史照片、街景、地籍與現場測量逐一校正外觀及座標。'}}});
-let night=false,showLabels=true,showDetail=true;document.querySelector('#home').onclick=()=>{camera.position.set(115,105,145);controls.target.set(0,8,0)};document.querySelector('#day').onclick=()=>{night=!night;scene.background.set(night?0x101a2a:0x9da99a);scene.fog.color.set(night?0x101a2a:0x9da99a);sun.intensity=night?.35:2.1;scene.children.forEach(o=>{if(o.isMesh&&o.material===grass)o.material=night?mat(0x28352c):grass})};document.querySelector('#labels').onclick=()=>{showLabels=!showLabels;labels.forEach(o=>o.visible=showLabels)};document.querySelector('#detail').onclick=()=>{showDetail=!showDetail;pickables.forEach(o=>o.children.forEach((c,i)=>{if(i>1)c.visible=showDetail}))};
+let night=false,showLabels=true,showDetail=true;document.querySelector('#home').onclick=()=>{camera.position.set(112,88,128);controls.target.set(0,7,-20)};document.querySelector('#day').onclick=()=>{night=!night;scene.background.set(night?0x101a2a:0x9da99a);scene.fog.color.set(night?0x101a2a:0x9da99a);sun.intensity=night?.35:2.1;scene.children.forEach(o=>{if(o.isMesh&&o.material===grass)o.material=night?mat(0x28352c):grass})};document.querySelector('#labels').onclick=()=>{showLabels=!showLabels;labels.forEach(o=>o.visible=showLabels)};document.querySelector('#detail').onclick=()=>{showDetail=!showDetail;pickables.forEach(o=>o.children.forEach((c,i)=>{if(i>1)c.visible=showDetail}))};
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate();
 </script></body></html>
